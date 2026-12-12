@@ -437,3 +437,7 @@ a.card:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--press); }
 .mine-tools { display: flex; gap: 10px; flex-wrap: wrap; }
 .cam-guide.flash .grid9 { animation: snapflash 0.5s; }
 @keyframes snapflash { 0% { background: rgba(255,255,255,0.85); } 100% { background: transparent; } }
+
+/* Finir mon cube */
+.fast-moves { display: inline-block; font-size: 1.6em; letter-spacing: .08em; margin-bottom: .3em; }
+.fast-moves b { margin-right: .35em; }

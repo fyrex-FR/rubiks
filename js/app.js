@@ -270,6 +270,14 @@
           <span class="status">${hasMy ? '✅ Ton cube est prêt · 📸 Nouvelles photos' : '▶ Prendre les photos'}</span>
         </a>
 
+        <a class="card mine mine-banner fast-banner" href="#rapide">
+          <span class="icon">⚡</span>
+          <span class="num">Juste le finir</span>
+          <h3>Finir mon cube</h3>
+          <p>Pas d’histoire : le chemin le plus court (une vingtaine de gestes) pour ranger ton vrai cube.</p>
+          <span class="status">${hasMy ? '▶ Finir mon cube' : '📸 Prendre les photos, puis on finit'}</span>
+        </a>
+
         <section>
           <div class="section-title"><h2>Les entraînements</h2><span>Un par jour, c'est parfait</span></div>
           <div class="chapters">
@@ -1012,6 +1020,7 @@
           <div class="mc-actions">
             ${has && back ? `<a class="btn btn-primary" href="#${back.id}" data-act="back-ch">▶ Retour à l’entraînement ${back.num}</a>` : ''}
             ${has ? `<a class="btn ${back ? '' : 'btn-primary'}" href="#moncube-go">🧭 Le coach résout mon cube</a>` : ''}
+            ${has ? '<a class="btn" href="#rapide">⚡ Juste le finir</a>' : ''}
             <button class="btn ${has ? '' : 'btn-primary'}" data-act="shots">📸 ${has ? 'Nouvelles photos' : 'Prendre les photos'}</button>
             <button class="btn" data-act="manual">🎨 Colorier à la main</button>
             ${my.grids ? `<button class="btn" data-act="edit">✏️ Corriger les couleurs</button>` : ''}
@@ -1369,7 +1378,9 @@
         <div class="mc-preview"></div>
         <div class="mc-actions">
           ${back ? `<a class="btn btn-primary" href="#${back.id}" data-act="back-ch">▶ Retour à l’entraînement ${back.num}</a>` : ''}
-          ${solved ? '' : `<a class="btn ${back ? '' : 'btn-primary'}" href="#moncube-go">🧭 Le coach résout mon cube</a>`}
+          ${solved || store.returnTo !== 'rapide' ? '' : '<a class="btn btn-primary" href="#rapide">⚡ Finir mon cube</a>'}
+          ${solved ? '' : `<a class="btn ${back || store.returnTo === 'rapide' ? '' : 'btn-primary'}" href="#moncube-go">🧭 Le coach résout mon cube</a>`}
+          ${solved || store.returnTo === 'rapide' ? '' : '<a class="btn" href="#rapide">⚡ Juste le finir</a>'}
         </div>
         ${back ? '' : '<p class="hint-small">💡 Ton cube t’attend aussi dans les exercices « À toi de jouer » de chaque entraînement.</p>'}
         <div class="mc-actions">
@@ -1471,6 +1482,88 @@
     });
   }
 
+  /* ============================================================
+     FINIR MON CUBE : le plus court chemin (Kociemba, ~20 gestes), sans histoire
+     ============================================================ */
+  const FAST_SAY = {
+    R: ['⬆️', 'La droite monte'], "R'": ['⬇️', 'La droite descend'], R2: ['↕️', 'La droite fait 2 tours'],
+    L: ['⬇️', 'La gauche descend'], "L'": ['⬆️', 'La gauche monte'], L2: ['↕️', 'La gauche fait 2 tours'],
+    U: ['⬅️', 'Le haut glisse à gauche'], "U'": ['➡️', 'Le haut glisse à droite'], U2: ['🔁', 'Le haut fait 2 tours'],
+    D: ['➡️', 'Le bas glisse à droite'], "D'": ['⬅️', 'Le bas glisse à gauche'], D2: ['🔁', 'Le bas fait 2 tours'],
+    F: ['🔃', 'La face tourne vers la droite'], "F'": ['🔄', 'La face tourne vers la gauche'], F2: ['🔃', 'La face fait 2 tours'],
+    B: ['🔙', 'Le dos tourne : son haut part à gauche'], "B'": ['🔙', 'Le dos tourne : son haut part à droite'], B2: ['🔙', 'Le dos fait 2 tours'],
+  };
+  const FAST_N = { U: [0, 1, 0], R: [1, 0, 0], F: [0, 0, 1], D: [0, -1, 0], L: [-1, 0, 0], B: [0, 0, -1] };
+  // Le plus court chemin pour ranger ce cube (gestes du monde : le cube ne tourne jamais en entier)
+  function fastSolution(cube) {
+    const name = {};
+    for (const f of 'URFDLB') name[L.centerColor(cube, FAST_N[f])] = f;
+    const facelets = 'URFDLB'.split('').map((f) => L.faceGrid(cube, f).flat().map((c) => name[c]).join('')).join('');
+    const sol = window.min2phase.solve(facelets).trim();
+    if (/^Error/.test(sol)) throw new Error(sol);
+    return sol ? sol.split(/\s+/) : [];
+  }
+  const FAST_CHUNK = 3;
+  const fastPhrase = (part) => part.map((m, k) => { const t = (FAST_SAY[m] || ['', m])[1]; return k ? t[0].toLowerCase() + t.slice(1) : t; }).join(', puis ');
+
+  function renderFast() {
+    const now = myNow();
+    if (!now) { store.returnTo = 'rapide'; store.autoShots = !loadMy(); saveStore(); location.hash = 'moncube'; return; }
+    // On reprend là où on s'était arrêté (même solution), sinon on calcule depuis l'état actuel
+    let base = now.moves, start = 0, sol = null;
+    const sv = now.my.solve;
+    if (sv && sv.fast && sv.baseLen <= base.length) { base = base.slice(0, sv.baseLen); start = sv.slide || 0; sol = sv.fast; }
+    const cube0 = L.clone(now.res.cube);
+    if (base.length) L.apply(cube0, base.join(' '));
+    if (!sol) {
+      try { sol = fastSolution(cube0); } catch (e) { location.hash = 'moncube'; return; }
+    }
+    const setupBase = [now.res.setup, ...base].join(' ').trim();
+    const slides = [], doneAt = [];
+    const total = sol.length;
+    const lost = `<div class="mc-lost"><a class="btn btn-small" href="#moncube">📸 Mon cube est différent : nouvelles photos</a></div>`;
+    slides.push({
+      title: total ? `${total} gestes et c’est fini` : 'Ton cube est déjà rangé ! 🏆',
+      text: total
+        ? `Tiens ton cube <b>comme sur le dessin</b> : <b>${holdText(cube0)}</b>. Ne le retourne jamais pendant les gestes.<br><br>Chaque écran = ${FAST_CHUNK} gestes. Regarde, fais-les, écran suivant.`
+        : 'Rien à faire !',
+      speech: total ? `${total} gestes. Tiens ton cube comme sur le dessin, et ne le retourne jamais.` : 'Ton cube est déjà rangé !',
+      scene: { setup: setupBase, view: 'normal' },
+    });
+    doneAt.push([]);
+    for (let i = 0; i < total; i += FAST_CHUNK) {
+      const part = sol.slice(i, i + FAST_CHUNK);
+      const a = i + 1, b = i + part.length;
+      slides.push({
+        title: `Gestes ${a}${b > a ? '–' + b : ''} sur ${total}`,
+        text: `<span class="fast-moves">${part.map((m) => `<b>${m}</b>`).join(' ')}</span><br>${fastPhrase(part)}.`,
+        speech: fastPhrase(part),
+        scene: {
+          setup: [setupBase, ...sol.slice(0, i)].join(' ').trim(),
+          moves: part.map((m) => [m, (FAST_SAY[m] || ['•'])[0], (FAST_SAY[m] || ['', m])[1], `${m}`]),
+          view: 'normal',
+        },
+        html: lost,
+      });
+      doneAt.push(sol.slice(0, i));
+    }
+    slides.push({
+      title: 'Rangé ! 🏆',
+      text: 'Chaque face a une seule couleur ? Appuie sur le bouton, c’est gagné.',
+      speech: 'Chaque face a une seule couleur ? C’est gagné !',
+      scene: { setup: [setupBase, ...sol].join(' ').trim(), view: 'normal' },
+      finish: true,
+    });
+    doneAt.push(sol.slice());
+    renderChapter({
+      id: 'rapide', icon: '⚡', title: 'Finir mon cube', kicker: 'Le chemin le plus court, sans histoire', showHold: true,
+      start: Math.min(start, slides.length - 1),
+      onSlide: (i) => setMyMoves(base.concat(doneAt[i]), { baseLen: base.length, slide: i, fast: sol }),
+      medal: 'Cube fini', winTitle: 'Cube rangé !', winText: `${total} gestes, et c’est fini ⚡`,
+      slides,
+    });
+  }
+
   /* ---------- navigation ---------- */
   function route() {
     teardown();
@@ -1482,6 +1575,7 @@
     else if (name === 'libre') renderFree();
     else if (name === 'moncube') renderMyCube();
     else if (name === 'moncube-go') renderMyCubeSolve();
+    else if (name === 'rapide') renderFast();
     else renderHome();
     window.scrollTo(0, 0);
   }

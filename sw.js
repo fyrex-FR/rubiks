@@ -2,12 +2,12 @@
    - Le site (pages, scripts, Three.js, polices) : on prend la version en ligne si possible, sinon celle gardée.
      Les mises à jour arrivent donc toutes seules dès que l'iPad a Internet.
    - Les voix (audio/*.mp3?v=voix) : gardées une fois pour toutes ; toutes sont téléchargées en arrière-plan. */
-const SHELL = 'tournoi-site-v2';   // v2: purge les copies périmées gardées par la v1
+const SHELL = 'tournoi-site-v3';   // v2: purge les copies périmées gardées par la v1
 const AUDIO = 'tournoi-voix-v1';
 const THREE = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/speech.js', 'js/voice.js', 'js/cube.js', 'js/cube3d.js', 'js/content.js', 'js/solver.js', 'js/photo.js', 'js/app.js',
+  'js/speech.js', 'js/voice.js', 'js/cube.js', 'js/cube3d.js', 'js/content.js', 'js/solver.js', 'js/vendor/min2phase.js', 'js/photo.js', 'js/app.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'audio/manifest.json', THREE,
 ];
 
