@@ -275,7 +275,7 @@
           <span class="num">Juste le finir</span>
           <h3>Finir mon cube</h3>
           <p>Pas d’histoire : le chemin le plus court (une vingtaine de gestes) pour ranger ton vrai cube.</p>
-          <span class="status">${hasMy ? '▶ Finir mon cube' : '📸 Prendre les photos, puis on finit'}</span>
+          <span class="status">${hasMy ? '▶ Finir mon cube' : '📸 Photos ou 🎨 coloriage, puis on finit'}</span>
         </a>
 
         <section>
@@ -1008,6 +1008,7 @@
     function home() {
       const has = my.grids && !myCubeFromGrids(my.grids).errors;
       const back = CHAPTERS.find((c) => c.id === store.returnTo);
+      const fast = store.returnTo === 'rapide';
       wrap.innerHTML = `
         <section class="mc-card">
           <div class="coach-row">
@@ -1019,8 +1020,9 @@
           </div>
           <div class="mc-actions">
             ${has && back ? `<a class="btn btn-primary" href="#${back.id}" data-act="back-ch">▶ Retour à l’entraînement ${back.num}</a>` : ''}
-            ${has ? `<a class="btn ${back ? '' : 'btn-primary'}" href="#moncube-go">🧭 Le coach résout mon cube</a>` : ''}
-            ${has ? '<a class="btn" href="#rapide">⚡ Juste le finir</a>' : ''}
+            ${has && fast ? '<a class="btn btn-primary" href="#rapide">⚡ Finir mon cube</a>' : ''}
+            ${has ? `<a class="btn ${back || fast ? '' : 'btn-primary'}" href="#moncube-go">🧭 Le coach résout mon cube</a>` : ''}
+            ${has && !fast ? '<a class="btn" href="#rapide">⚡ Juste le finir</a>' : ''}
             <button class="btn ${has ? '' : 'btn-primary'}" data-act="shots">📸 ${has ? 'Nouvelles photos' : 'Prendre les photos'}</button>
             <button class="btn" data-act="manual">🎨 Colorier à la main</button>
             ${my.grids ? `<button class="btn" data-act="edit">✏️ Corriger les couleurs</button>` : ''}
@@ -1507,8 +1509,9 @@
   const fastPhrase = (part) => part.map((m, k) => { const t = (FAST_SAY[m] || ['', m])[1]; return k ? t[0].toLowerCase() + t.slice(1) : t; }).join(', puis ');
 
   function renderFast() {
+    store.returnTo = 'rapide'; delete store.autoShots; saveStore();
     const now = myNow();
-    if (!now) { store.returnTo = 'rapide'; store.autoShots = !loadMy(); saveStore(); location.hash = 'moncube'; return; }
+    if (!now) { location.hash = 'moncube'; return; }
     // On reprend là où on s'était arrêté (même solution), sinon on calcule depuis l'état actuel
     let base = now.moves, start = 0, sol = null;
     const sv = now.my.solve;
@@ -1521,7 +1524,7 @@
     const setupBase = [now.res.setup, ...base].join(' ').trim();
     const slides = [], doneAt = [];
     const total = sol.length;
-    const lost = `<div class="mc-lost"><a class="btn btn-small" href="#moncube">📸 Mon cube est différent : nouvelles photos</a></div>`;
+    const lost = `<div class="mc-lost"><a class="btn btn-small" href="#moncube" data-fast-back>📸 🎨 Mon cube est différent : photos ou coloriage</a></div>`;
     slides.push({
       title: total ? `${total} gestes et c’est fini` : 'Ton cube est déjà rangé ! 🏆',
       text: total
